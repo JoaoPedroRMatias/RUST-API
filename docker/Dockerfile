@@ -16,12 +16,19 @@ FROM debian:bookworm-slim AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --no-create-home appuser
 
 WORKDIR /app
 
 COPY --from=builder /app/target/release/RustAPI .
 
+USER appuser
+
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+    CMD curl -f http://localhost:3000/ || exit 1
 
 CMD ["./RustAPI"]
